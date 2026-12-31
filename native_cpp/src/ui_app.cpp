@@ -289,23 +289,24 @@ void render_overlay_window(AppState* app) {
     bf.BlendOp = AC_SRC_OVER;
     bf.SourceConstantAlpha = 255;
     bf.AlphaFormat = AC_SRC_ALPHA;
+    const bool show_card = app->overlay_drag_mode || app->has_subtitle;
     UpdateLayeredWindow(app->overlay_hwnd, hdc_screen, &pt_dst, &sz, hdc_mem, &pt_src, 0, &bf, ULW_ALPHA);
+
+    if (show_card) {
+        if (!IsWindowVisible(app->overlay_hwnd)) {
+            ShowWindow(app->overlay_hwnd, SW_SHOWNOACTIVATE);
+        }
+        SetWindowPos(app->overlay_hwnd, HWND_TOPMOST, app->cfg.x, app->cfg.y, w, h,
+                     SWP_NOACTIVATE | SWP_NOSIZE | SWP_NOMOVE | SWP_SHOWWINDOW);
+    } else if (IsWindowVisible(app->overlay_hwnd)) {
+        // Never leave an invisible popup window over the game when idle.
+        ShowWindow(app->overlay_hwnd, SW_HIDE);
+    }
 
     SelectObject(hdc_mem, old_bm);
     DeleteObject(hbm);
     DeleteDC(hdc_mem);
     ReleaseDC(nullptr, hdc_screen);
-}
-
-void update_overlay_exstyle(AppState* app) {
-    if (!app->overlay_hwnd) return;
-    LONG_PTR ex = WS_EX_TOPMOST | WS_EX_LAYERED | WS_EX_TOOLWINDOW;
-    if (!app->overlay_drag_mode) {
-        ex |= WS_EX_TRANSPARENT | WS_EX_NOACTIVATE;
-    }
-    SetWindowLongPtrW(app->overlay_hwnd, GWL_EXSTYLE, ex);
-    SetWindowPos(app->overlay_hwnd, HWND_TOPMOST, app->cfg.x, app->cfg.y, app->cfg.width,
-                 compute_overlay_height(app->cfg), SWP_NOACTIVATE | SWP_FRAMECHANGED);
 }
 
 LRESULT CALLBACK OverlayWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
@@ -321,8 +322,10 @@ LRESULT CALLBACK OverlayWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
         case WM_NCHITTEST:
             if (app->overlay_drag_mode) return HTCAPTION;
             return HTTRANSPARENT;
+        case WM_MOUSEACTIVATE:
+            return app->overlay_drag_mode ? MA_ACTIVATE : MA_NOACTIVATE;
         case WM_MOVE:
-            if (app->overlay_drag_mode) {
+            if (app->overlay_drag_mode && !IsIconic(hwnd)) {
                 RECT rc{};
                 GetWindowRect(hwnd, &rc);
                 app->cfg.x = rc.left;
@@ -341,8 +344,18 @@ LRESULT CALLBACK OverlayWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
     }
 }
 
-void ensure_overlay_created(AppState* app) {
-    if (app->overlay_hwnd) return;
+void destroy_overlay_window(AppState* app) {
+    if (app->overlay_hwnd) {
+        KillTimer(app->overlay_hwnd, kTimerHideOverlay);
+        DestroyWindow(app->overlay_hwnd);
+        app->overlay_hwnd = nullptr;
+    }
+}
+
+void recreate_overlay_window(AppState* app) {
+    destroy_overlay_window(app);
+    if (!app->overlay_active) return;
+
     HINSTANCE hInst = GetModuleHandleW(nullptr);
     static bool reg = false;
     if (!reg) {
@@ -355,11 +368,47 @@ void ensure_overlay_created(AppState* app) {
         RegisterClassExW(&wc);
         reg = true;
     }
-    DWORD ex = WS_EX_TOPMOST | WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW;
+    // Always create a fresh HWND with exact extended styles instead of mutating
+    // WS_EX_TRANSPARENT on a live WS_EX_LAYERED window (DWM hit-test can go stale).
+    DWORD ex = WS_EX_TOPMOST | WS_EX_LAYERED | WS_EX_TOOLWINDOW;
+    if (!app->overlay_drag_mode) {
+        ex |= WS_EX_TRANSPARENT | WS_EX_NOACTIVATE;
+    }
     app->overlay_hwnd = CreateWindowExW(
         ex, L"EFTVoiceLayeredOverlay", L"EFT Subtitle Overlay",
         WS_POPUP, app->cfg.x, app->cfg.y, app->cfg.width, compute_overlay_height(app->cfg),
         nullptr, nullptr, hInst, app);
+    render_overlay_window(app);
+    if (!app->overlay_drag_mode && app->has_subtitle && app->overlay_hwnd) {
+        SetTimer(app->overlay_hwnd, kTimerHideOverlay,
+                 static_cast<UINT>(std::max(1000.0, app->cfg.display_sec * 1000.0)), nullptr);
+    }
+}
+
+void lock_overlay_clickthrough(AppState* app, bool save_pos) {
+    if (!app->overlay_drag_mode) return;
+    if (save_pos && app->overlay_hwnd) {
+        RECT rc{};
+        if (GetWindowRect(app->overlay_hwnd, &rc)) {
+            app->cfg.x = rc.left;
+            app->cfg.y = rc.top;
+        }
+    }
+    app->overlay_drag_mode = false;
+    if (save_pos) {
+        save_config(app->cfg_path, app->cfg);
+    }
+    if (app->overlay_active) {
+        recreate_overlay_window(app);
+    } else {
+        destroy_overlay_window(app);
+    }
+    if (app->btn_drag) {
+        SetWindowTextW(app->btn_drag, L"解锁拖动悬浮窗");
+    }
+    if (app->main_hwnd) {
+        InvalidateRect(app->main_hwnd, nullptr, FALSE);
+    }
 }
 
 void refresh_style_labels(AppState* app) {
@@ -382,7 +431,6 @@ void apply_style_change(AppState* app) {
     save_config(app->cfg_path, app->cfg);
     app->web.set_style(app->cfg.font_size, app->cfg.border_size, app->cfg.show_en);
     if (app->overlay_active && app->overlay_hwnd) {
-        update_overlay_exstyle(app);
         render_overlay_window(app);
     }
     if (app->main_hwnd) {
@@ -393,24 +441,18 @@ void apply_style_change(AppState* app) {
 void set_overlay_enabled(AppState* app, bool enable) {
     app->overlay_active = enable;
     app->cfg.overlay_enabled = enable;
+    app->overlay_drag_mode = false;
     if (enable) {
-        ensure_overlay_created(app);
-        update_overlay_exstyle(app);
-        ShowWindow(app->overlay_hwnd, SW_SHOWNOACTIVATE);
-        render_overlay_window(app);
+        recreate_overlay_window(app);
     } else {
-        app->overlay_drag_mode = false;
-        if (app->overlay_hwnd) {
-            DestroyWindow(app->overlay_hwnd);
-            app->overlay_hwnd = nullptr;
-        }
+        destroy_overlay_window(app);
     }
     if (app->btn_overlay) {
         SetWindowTextW(app->btn_overlay, enable ? L"关闭透明悬浮窗" : L"开启透明悬浮窗");
     }
     if (app->btn_drag) {
         EnableWindow(app->btn_drag, enable ? TRUE : FALSE);
-        SetWindowTextW(app->btn_drag, app->overlay_drag_mode ? L"锁定穿透并保存" : L"解锁拖动悬浮窗");
+        SetWindowTextW(app->btn_drag, L"解锁拖动悬浮窗");
     }
     save_config(app->cfg_path, app->cfg);
     InvalidateRect(app->main_hwnd, nullptr, FALSE);
@@ -561,7 +603,7 @@ void paint_main_window(AppState* app, HWND hwnd) {
         std::swprintf(
             sbuf, 512,
             L"模式: %s  |  灵敏度: %s (门限%.4f)  |  字号:%dpt 边框:%dpx  |  %zu类(%.2fms)  |  %s  |  %s",
-            app->overlay_active ? L"双显" : L"安全",
+            app->overlay_active ? (app->overlay_drag_mode ? L"双显(拖动中·切出自动锁)" : L"双显(穿透)") : L"安全",
             sensitivity_short_label(app->cfg.sensitivity),
             gate_rms,
             app->cfg.font_size,
@@ -717,8 +759,18 @@ LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
             return 0;
         }
         case WM_SIZE:
+            if (wParam == SIZE_MINIMIZED) {
+                lock_overlay_clickthrough(app, true);
+                return 0;
+            }
             layout_controls(app, LOWORD(lParam));
             InvalidateRect(hwnd, nullptr, FALSE);
+            return 0;
+        case WM_ACTIVATEAPP:
+            // Auto-relock click-through whenever focus leaves our app (e.g. clicking back into the game).
+            if (wParam == FALSE && app->overlay_drag_mode) {
+                lock_overlay_clickthrough(app, true);
+            }
             return 0;
         case WM_COMMAND: {
             const int id = LOWORD(wParam);
@@ -733,15 +785,14 @@ LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
                 set_overlay_enabled(app, !app->overlay_active);
             } else if (id == IDC_TOGGLE_DRAG && code == BN_CLICKED) {
                 if (app->overlay_active && app->overlay_hwnd) {
-                    app->overlay_drag_mode = !app->overlay_drag_mode;
                     if (app->overlay_drag_mode) {
-                        KillTimer(app->overlay_hwnd, kTimerHideOverlay);
+                        lock_overlay_clickthrough(app, true);
                     } else {
-                        save_config(app->cfg_path, app->cfg);
+                        app->overlay_drag_mode = true;
+                        recreate_overlay_window(app);
+                        SetWindowTextW(app->btn_drag, L"锁定穿透并保存");
+                        InvalidateRect(hwnd, nullptr, FALSE);
                     }
-                    update_overlay_exstyle(app);
-                    render_overlay_window(app);
-                    SetWindowTextW(app->btn_drag, app->overlay_drag_mode ? L"锁定穿透并保存" : L"解锁拖动悬浮窗");
                 }
             } else if (id == IDC_LAN_CHECK && code == BN_CLICKED) {
                 const bool want_lan = (SendMessageW(app->chk_lan, BM_GETCHECK, 0, 0) == BST_CHECKED);
@@ -824,9 +875,13 @@ LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
         }
         case WM_APP_SUBTITLE:
             app->has_subtitle = true;
-            if (app->overlay_active && app->overlay_hwnd) {
-                render_overlay_window(app);
-                if (!app->overlay_drag_mode) {
+            if (app->overlay_active) {
+                if (!app->overlay_hwnd) {
+                    recreate_overlay_window(app);
+                } else {
+                    render_overlay_window(app);
+                }
+                if (!app->overlay_drag_mode && app->overlay_hwnd) {
                     SetTimer(app->overlay_hwnd, kTimerHideOverlay,
                              static_cast<UINT>(std::max(1000.0, app->cfg.display_sec * 1000.0)), nullptr);
                 }
