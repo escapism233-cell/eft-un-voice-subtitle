@@ -1,0 +1,17 @@
+# Core runtime / audio features
+numpy>=1.26
+scipy>=1.11
+soundfile>=0.12
+onnxruntime>=1.19
+PyAudioWPatch>=0.2.12
+
+# Training & ONNX export (not required by native C++ executable)
+torch>=2.4
+onnx>=1.16
+
+# Optional offline transcription & local dataset tooling
+# faster-whisper>=1.0
+# UnityPy>=1.10
+
+# Optional video evaluation (note: PyAV binary wheels bundle FFmpeg; review LGPL/GPL terms if redistributing)
+# av>=12.0

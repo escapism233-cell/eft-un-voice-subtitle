@@ -1,0 +1,60 @@
+# Environments & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+cache/
+indexes/
+*.log
+
+# Build outputs & binaries
+native_cpp/build/
+dist/
+*.exe
+*.dll
+*.lib
+*.obj
+*.pdb
+*.ilk
+*.exp
+
+# Copyrighted game assets, extracted audio, third-party videos & private datasets
+/raw_bundles/
+/extracted_wav/
+/data/
+/models/
+/reports/
+/manifest.csv
+/extract_summary.json
+/config/overlay_config.json
+
+# Media, models, databases & bundles
+*.wav
+*.mp4
+*.mkv
+*.avi
+*.mov
+*.mp3
+*.ogg
+*.flac
+*.bundle
+*.onnx
+*.onnx.data
+*.pt
+*.pth
+*.sqlite
+*.sqlite3
+*.db
+
+# Dataset-specific text patch scripts (may contain game-dialogue corrections)
+src/db/apply_codex_text_fixes.py
+src/db/apply_audio_verified_fixes.py
+
+# IDE / OS
+.vscode/
+.vs/
+.idea/
+Thumbs.db
+Desktop.ini
+
+# Note: experiments/ contains ONLY sanitized numeric training metrics and is intentionally tracked.

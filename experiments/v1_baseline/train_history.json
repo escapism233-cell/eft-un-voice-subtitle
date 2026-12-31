@@ -1,0 +1,162 @@
+{
+  "arch": "tc_resnet14",
+  "label_mode": "phrase_group",
+  "num_classes": 1284,
+  "best_epoch": 55,
+  "best_val": {
+    "clean_acc": 1.0,
+    "radio_acc": 1.0,
+    "noise5dB_acc": 1.0,
+    "rej_recall": 1.0,
+    "rej_fpr_085": 0.0,
+    "score": 1.0
+  },
+  "onnx_max_abs_diff": 6.67572021484375e-06,
+  "total_elapsed_sec": 415.69,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 6.3905,
+      "train_acc": 0.1674,
+      "elapsed_sec": 15.4,
+      "clean_acc": 0.0,
+      "radio_acc": 0.0167,
+      "noise5dB_acc": 0.0,
+      "rej_recall": 0.6833,
+      "rej_fpr_085": 0.0,
+      "score": 0.1075
+    },
+    {
+      "epoch": 5,
+      "train_loss": 4.0727,
+      "train_acc": 0.2754,
+      "elapsed_sec": 44.5,
+      "clean_acc": 0.1833,
+      "radio_acc": 0.125,
+      "noise5dB_acc": 0.1667,
+      "rej_recall": 0.9722,
+      "rej_fpr_085": 0.0,
+      "score": 0.2792
+    },
+    {
+      "epoch": 10,
+      "train_loss": 1.6696,
+      "train_acc": 0.7718,
+      "elapsed_sec": 81.6,
+      "clean_acc": 0.75,
+      "radio_acc": 0.675,
+      "noise5dB_acc": 0.7667,
+      "rej_recall": 1.0,
+      "rej_fpr_085": 0.0,
+      "score": 0.77
+    },
+    {
+      "epoch": 15,
+      "train_loss": 1.2335,
+      "train_acc": 0.8806,
+      "elapsed_sec": 119.1,
+      "clean_acc": 0.925,
+      "radio_acc": 0.9333,
+      "noise5dB_acc": 0.9333,
+      "rej_recall": 0.9778,
+      "rej_fpr_085": 0.0,
+      "score": 0.9379
+    },
+    {
+      "epoch": 20,
+      "train_loss": 1.0884,
+      "train_acc": 0.9123,
+      "elapsed_sec": 155.4,
+      "clean_acc": 0.9833,
+      "radio_acc": 0.975,
+      "noise5dB_acc": 0.9667,
+      "rej_recall": 0.9944,
+      "rej_fpr_085": 0.0,
+      "score": 0.9775
+    },
+    {
+      "epoch": 25,
+      "train_loss": 0.9944,
+      "train_acc": 0.9338,
+      "elapsed_sec": 192.9,
+      "clean_acc": 0.9833,
+      "radio_acc": 0.9833,
+      "noise5dB_acc": 0.9833,
+      "rej_recall": 1.0,
+      "rej_fpr_085": 0.0,
+      "score": 0.9858
+    },
+    {
+      "epoch": 30,
+      "train_loss": 0.9222,
+      "train_acc": 0.9494,
+      "elapsed_sec": 230.6,
+      "clean_acc": 1.0,
+      "radio_acc": 1.0,
+      "noise5dB_acc": 1.0,
+      "rej_recall": 1.0,
+      "rej_fpr_085": 0.0,
+      "score": 1.0
+    },
+    {
+      "epoch": 35,
+      "train_loss": 0.8651,
+      "train_acc": 0.9608,
+      "elapsed_sec": 267.5,
+      "clean_acc": 1.0,
+      "radio_acc": 1.0,
+      "noise5dB_acc": 1.0,
+      "rej_recall": 1.0,
+      "rej_fpr_085": 0.0,
+      "score": 1.0
+    },
+    {
+      "epoch": 40,
+      "train_loss": 0.8297,
+      "train_acc": 0.9686,
+      "elapsed_sec": 304.7,
+      "clean_acc": 1.0,
+      "radio_acc": 1.0,
+      "noise5dB_acc": 1.0,
+      "rej_recall": 1.0,
+      "rej_fpr_085": 0.0,
+      "score": 1.0
+    },
+    {
+      "epoch": 45,
+      "train_loss": 0.8077,
+      "train_acc": 0.9722,
+      "elapsed_sec": 341.7,
+      "clean_acc": 1.0,
+      "radio_acc": 1.0,
+      "noise5dB_acc": 1.0,
+      "rej_recall": 1.0,
+      "rej_fpr_085": 0.0,
+      "score": 1.0
+    },
+    {
+      "epoch": 50,
+      "train_loss": 0.7909,
+      "train_acc": 0.977,
+      "elapsed_sec": 378.2,
+      "clean_acc": 1.0,
+      "radio_acc": 1.0,
+      "noise5dB_acc": 1.0,
+      "rej_recall": 0.9944,
+      "rej_fpr_085": 0.0,
+      "score": 0.9992
+    },
+    {
+      "epoch": 55,
+      "train_loss": 0.7834,
+      "train_acc": 0.9765,
+      "elapsed_sec": 415.4,
+      "clean_acc": 1.0,
+      "radio_acc": 1.0,
+      "noise5dB_acc": 1.0,
+      "rej_recall": 1.0,
+      "rej_fpr_085": 0.0,
+      "score": 1.0
+    }
+  ]
+}
